@@ -80,6 +80,8 @@ input[type=color]{height:44px;padding:2px}
 @media(max-width:360px){.combat{gap:5px}.combat button{font-size:10px}}
 @media(max-width:360px){.brand p{display:none}.badge{display:none}.g{grid-template-columns:1fr}.hud{gap:5px}#tm{min-width:54px;padding:10px 5px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.live{display:none!important}
+.cust{grid-column:1/-1;margin-top:4px;padding:12px;border-radius:14px;border:1px dashed #3a5a94;background:#0b1428}.cust b{display:block;font-size:14px;margin-bottom:8px}.cust input[type=text],.cust input[type=file],.cust select{width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border-radius:10px;border:1px solid #2a3d66;background:#0d1730;color:#fff;font-size:14px}.cust .cg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cust input[type=color]{width:100%;height:42px;margin-top:5px;border:0;background:none;padding:0}#cpMsg{margin-top:8px;font-size:13px;color:#7fe3b0;min-height:16px}
 </style>
 </head>
 <body>
@@ -94,7 +96,7 @@ input[type=color]{height:44px;padding:2px}
     <div class="card" id="c2"><div class="flag" id="fb"></div><div class="t" id="ni"></div><div class="p" id="pi"></div></div>
   </div>
   <div class="split"><div id="sf"></div><div id="si"></div></div>
-  <div class="live"><div id="bm">⚔️ Battle starting…</div><div id="ld">⚖️ Balanced battle</div></div>
+  <div class="live"><div id="bm" style="display:none"></div><div id="ld">⚖️ Balanced battle</div></div>
   <div class="arena-label"><span><i class="live-dot"></i>Battle arena</span><span id="arenaHint">Capture the most territory</span></div>
   <div class="wrap">
     <canvas id="c" width="600" height="600" aria-label="Animated territory battle between two countries"></canvas>
@@ -109,7 +111,7 @@ input[type=color]{height:44px;padding:2px}
     <button class="guard" id="guardBtn"><span>🛡️</span>GUARD</button>
   </div>
   <p class="hint" id="gameHint">⚡ Speed • 🛡️ Shield • ❄️ Freeze • 💣 Bomb. In Play mode, touch/drag the arena to steer Team 1.</p>
-  <p class="photoCredit">Football portraits: Wikimedia Commons contributors. Photos load from Wikimedia Commons and need an internet connection.</p>
+  <p class="photoCredit">Portraits: Wikimedia Commons / Wikipedia contributors. Photos load from Wikimedia Commons and need an internet connection.</p>
 
   <details open>
     <summary>⚙️ Settings (mode, teams, arena, time)</summary>
@@ -134,11 +136,24 @@ input[type=color]{height:44px;padding:2px}
       <label>AI difficulty<select id="diff"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option></select></label>
       <label class="full">Sound<select id="snd"><option value="1" selected>On</option><option value="0">Off</option></select></label>
     </div>
+      <div class="cust">
+        <b>➕ Custom player (your own name + photo)</b>
+        <label>Player name<input type="text" id="cpName" maxlength="24" placeholder="e.g. Rahul"></label>
+        <label style="display:block;margin-top:8px">Photo upload<input type="file" id="cpFile" accept="image/*"></label>
+        <div class="cg" style="margin-top:8px">
+          <label>Territory color<input type="color" id="cpColor" value="#ff5fd2"></label>
+          <label>Assign to team<select id="cpTeam"><option value="A">Team 1</option><option value="B">Team 2</option><option value="">Just save</option></select></label>
+        </div>
+        <div class="row" style="margin-top:10px"><button id="cpAdd" type="button">Add player</button></div>
+        <div id="cpMsg"></div>
+        <label style="display:block;margin-top:14px">Remove custom player<select id="cpDel"></select></label>
+        <div class="row" style="margin-top:10px"><button id="cpRemove" type="button">🗑 Remove player</button></div>
+      </div>
     <div class="row"><button id="start">Apply &amp; Start</button></div>
   </details>
 </div>
 <script>
-// Country list: [name, flag emoji, territory color]. Naya country add karna ho to yahan ek line jodo.
+// Country list: [name, flag emoji, territory color]. To add a new country, add one line here.
 const C = [
 ["India","🇮🇳","#ff9933"],["Pakistan","🇵🇰","#1fa850"],["Bangladesh","🇧🇩","#0a9f5a"],["Nepal","🇳🇵","#dc143c"],
 ["Sri Lanka","🇱🇰","#f2a900"],["Afghanistan","🇦🇫","#c8c8c8"],["China","🇨🇳","#e02b2b"],["Japan","🇯🇵","#e8344e"],
@@ -165,18 +180,96 @@ const FOOTBALLERS = [
   ["Vinícius Jr.","🧑🏾‍🦱","#c58bff","Vinicius Junior Brazil V Morocco 13 June 2026-94.jpg","Bryan Berlin / CC BY-SA 4.0"],
   ["Mohamed Salah","🧔🏽","#d8894a","Mohamed salah.jpg","Saiflee100 / CC BY-SA 4.0"],
   ["Robert Lewandowski","🧔🏻","#e5e5e5","Robert Lewandowski.jpg","Kroelleboelle / CC0"],
-  ["Ronaldinho","🧑🏽‍🦱","#ff8fba","Ronaldinho Gaúcho soccer star.jpg","Pascal Kirchmair / CC BY-SA 3.0"]
+  ["Ronaldinho","🧑🏽‍🦱","#ff8fba","Ronaldinho Gaúcho soccer star.jpg","Pascal Kirchmair / CC BY-SA 3.0"],
+  // USA famous personalities (photo Wikipedia se load hoti hai: "wiki:Article_Title")
+  ["Donald Trump","👨🏼‍💼","#e8452c","wiki:Donald_Trump","Wikipedia"],
+  ["Elon Musk","🧔🏻‍♂️","#9fb4d8","wiki:Elon_Musk","Wikipedia"],
+  ["MrBeast","🧑🏻","#2bd1ff","wiki:MrBeast","Wikipedia"],
+  ["Kylie Jenner","👩🏻‍🦰","#ff7ab8","wiki:Kylie_Jenner","Wikipedia"],
+  ["Kim Kardashian","👩🏻","#d9a56b","wiki:Kim_Kardashian","Wikipedia"],
+  ["Charli D'Amelio","👩🏻‍🦱","#ff5fd2","wiki:Charli_D'Amelio","Wikipedia"],
+  ["Addison Rae","👱🏻‍♀️","#ffb36b","wiki:Addison_Rae","Wikipedia"],
+  ["Logan Paul","🧑🏼","#ffd23f","wiki:Logan_Paul","Wikipedia"]
 ];
 const playerImages = FOOTBALLERS.map(p => {
   const img = new Image();
-  img.src = "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(p[3]) + "?width=420";
   img.onload = () => { if (typeof draw === "function") draw(performance.now()); };
+  if (p[3].startsWith("wiki:")) {
+    fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(p[3].slice(5)))
+      .then(r => r.json()).then(j => { const t = j.thumbnail && j.thumbnail.source, o = j.originalimage && j.originalimage.source;
+        if (t) { img.onerror = () => { if (o && img.src !== o) img.src = o; }; img.src = t; } else if (o) img.src = o; }).catch(() => {});
+  } else {
+    img.src = "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(p[3]) + "?width=420";
+  }
   return img;
 });
 ["playerA","playerB"].forEach((id,k) => {
   $(id).innerHTML = FOOTBALLERS.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("");
   $(id).value = k ? 1 : 0;
 });
+
+// ---------- Custom players (manual name + photo upload) ----------
+function addPlayer(name, src, color){
+  const idx = FOOTBALLERS.length;
+  FOOTBALLERS.push([name,"🧑",color,"custom:","Custom upload"]);
+  const img = new Image();
+  img.onload = () => { if (typeof draw === "function") draw(performance.now()); };
+  img.src = src; playerImages.push(img);
+  ["playerA","playerB"].forEach(id => { const o = document.createElement("option"); o.value = idx; o.textContent = name + " ⭐"; $(id).appendChild(o); });
+  return idx;
+}
+function saveCustom(list){ try { localStorage.setItem("tc_custom_players", JSON.stringify(list)); } catch(e){} }
+let customList = [];
+try { customList = JSON.parse(localStorage.getItem("tc_custom_players") || "[]"); } catch(e){ customList = []; }
+const customIdx = [];
+customList.forEach(c => customIdx.push(addPlayer(c.n, c.s, c.c)));
+function refreshDel(){
+  const d = $("cpDel");
+  d.innerHTML = customList.length ? customList.map((c,i) => `<option value="${i}">${c.n}</option>`).join("") : `<option value="">(no custom players)</option>`;
+}
+refreshDel();
+$("cpRemove").onclick = () => {
+  const msg = $("cpMsg"), v = $("cpDel").value;
+  if (v === "") { msg.style.color = "#ff8f8f"; msg.textContent = "There are no custom players to remove."; return; }
+  const i = +v, idx = customIdx[i], name = customList[i].n;
+  ["playerA","playerB"].forEach((id,k) => {
+    const sel = $(id), wasSel = +sel.value === idx;
+    [...sel.options].forEach(o => { if (+o.value === idx) o.remove(); });
+    if (wasSel) sel.value = k ? 1 : 0;
+  });
+  customList.splice(i,1); customIdx.splice(i,1); saveCustom(customList); refreshDel();
+  msg.style.color = "#7fe3b0"; msg.textContent = "🗑 " + name + " has been removed. In a running battle, they stay until you restart.";
+};
+$("cpAdd").onclick = () => {
+  const msg = $("cpMsg"), name = $("cpName").value.replace(/[<>"&]/g,"").trim(), f = $("cpFile").files[0];
+  if (!name) { msg.style.color = "#ff8f8f"; msg.textContent = "Please enter the player name first."; return; }
+  if (!f) { msg.style.color = "#ff8f8f"; msg.textContent = "Please select a photo."; return; }
+  const fr = new FileReader();
+  fr.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const z = 320, c = document.createElement("canvas"); c.width = c.height = z;
+      const side = Math.min(im.width, im.height), sx = (im.width - side) / 2, sy = (im.height - side) / 2;
+      c.getContext("2d").drawImage(im, sx, sy, side, side, 0, 0, z, z);
+      const src = c.toDataURL("image/jpeg", .85), color = $("cpColor").value;
+      const idx = addPlayer(name, src, color);
+      customList.push({n:name, s:src, c:color}); customIdx.push(idx); saveCustom(customList); refreshDel();
+      const t = $("cpTeam").value;
+      if (t) {
+        $("player" + t).value = idx;
+        const m = $("battleMode").value;
+        if (m === "survival") $("type" + t).value = "player"; else $("battleMode").value = "football";
+        syncCharacterControls(); syncCombatControls();
+      }
+      msg.style.color = "#7fe3b0";
+      msg.textContent = "✅ " + name + " has been added!" + (t ? " Now tap 'Apply & Start' below." : "");
+      $("cpName").value = ""; $("cpFile").value = "";
+    };
+    im.onerror = () => { msg.style.color = "#ff8f8f"; msg.textContent = "This photo could not be opened, please try another one."; };
+    im.src = fr.result;
+  };
+  fr.readAsDataURL(f);
+};
 function syncCharacterControls(){
   const m = $("battleMode").value;
   const a = m === "survival" ? $("typeA").value : (m === "football" ? "player" : "country");
@@ -274,6 +367,26 @@ let cfg, grid, B, orbs = [], fx = [], fl, tgt = null, mode, diff, left, orbT, ov
 let battleMode = "territory", health = [100,100], damageCooldown = 0;
 let energy = [100,100], punchCD = [0,0], specialCD = [0,0], dashTimer = [0,0], guardTimer = [0,0], invuln = [0,0], projectiles = [], actionQueue = [null,null];
 
+// ===== NEW: countdown, final rush, slow-mo finish, shake, particles, glow =====
+let intro = 0, introN = 0, ending = false, endT = 0, endW = -1, rush = false, shakeA = 0, parts = [], bn = null;
+function shake(a){ shakeA = Math.max(shakeA, a); }
+function burst(x, y, c, n){
+  const now = performance.now();
+  for (let i = 0; i < n; i++){ const a = Math.random() * 6.283, sp = 80 + Math.random() * 260;
+    parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: now, life: 600 + Math.random() * 500, c, s: 2 + Math.random() * 4 }); }
+}
+function showBanner(text, sub, c, d, big){ bn = { text, sub, c, d, big: big || 64, t: performance.now() }; }
+function leaderIdx(){
+  if (battleMode === "survival"){ if (health[0] === health[1]) return -1; return health[0] > health[1] ? 0 : 1; }
+  return cnt[0] === cnt[1] ? -1 : (cnt[0] > cnt[1] ? 0 : 1);
+}
+function startRush(){
+  rush = true;
+  showBanner("FINAL RUSH!", "2X TERRITORY  •  MEGA BOMB!", "#ff3d6e", 1.8, 68);
+  shake(12); snd(300, .4, "sawtooth", .12);
+  const s0 = spots.reduce((m, q) => Math.hypot(q[0] - S / 2, q[1] - S / 2) < Math.hypot(m[0] - S / 2, m[1] - S / 2) ? q : m, spots[0]);
+  orbs.push({ x: s0[0], y: s0[1], t: "mega" });
+}
 function reset(){
   battleMode = $("battleMode").value;
   const pickCharacter = (side) => {
@@ -314,16 +427,18 @@ function reset(){
   const pick = (tx, ty) => spots.reduce((m, s) => Math.hypot(s[0] - tx, s[1] - ty) < Math.hypot(m[0] - tx, m[1] - ty) ? s : m, spots[0]);
   const mk = (s, k) => { const an = (k ? PI : 0) + (Math.random() - .5) * 1.2; return { x: s[0], y: s[1], vx: Math.cos(an) * cfg.sp, vy: Math.sin(an) * cfg.sp, boost: 0, shield: 0, freeze: 0, wcd: 0, trail: [] }; };
   B = [mk(pick(S / 2 - 130, S / 2), 0), mk(pick(S / 2 + 130, S / 2), 1)];
-  orbs = []; fx = []; ccd = 0; fl = Array.from({ length: N }, () => new Array(N).fill(0)); mode = $("mode").value; diff = +$("diff").value; tgt = null;
+  orbs = []; fx = []; parts = []; bn = null; rush = false; ending = false; endT = 0; endW = -1; shakeA = 0; intro = 3; introN = 0; ccd = 0; fl = Array.from({ length: N }, () => new Array(N).fill(0)); mode = $("mode").value; diff = +$("diff").value; tgt = null;
   cv.style.touchAction = mode === "play" ? "none" : "manipulation";
   syncCombatControls();
   left = cfg.time; orbT = cfg.orbEvery; over = false; paused = false;
+  $("tm").textContent = cfg.time; $("tm").classList.remove("low"); if (battleMode !== "survival") count(); else $("sf").style.width = "100%";
   if (battleMode === "survival") { orbs = []; }
   $("pause").textContent = "⏸ Pause";
   $("ov").classList.remove("show");
   cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
 }
 const PU = { bolt: ["⚡", "#ffe14d"], shield: ["🛡️", "#5ec8ff"], freeze: ["❄️", "#bfefff"], bomb: ["💣", "#ff8a5c"] }, PK = Object.keys(PU);
+PU.mega = ["💥", "#ff3d6e"]; // only spawns during FINAL RUSH
 let AC = null, ccd = 0;
 function snd(f, d = .12, ty = "sine", v = .06){
   if ($("snd").value !== "1") return;
@@ -332,7 +447,7 @@ function snd(f, d = .12, ty = "sine", v = .06){
     o.connect(a); a.connect(AC.destination); o.start(); o.stop(AC.currentTime + d); } catch (e) {}
 }
 function paint(b, k, R){
-  R = R || (b.boost > 0 ? cfg.boostR : cfg.baseR);
+  R = R || ((b.boost > 0 ? cfg.boostR : cfg.baseR) * (rush ? 1.4 : 1));
   const now = performance.now(), foe = B[1 - k];
   const x0 = Math.max(0, Math.floor((b.x - R) / CELL)), x1 = Math.min(N - 1, Math.floor((b.x + R) / CELL));
   const y0 = Math.max(0, Math.floor((b.y - R) / CELL)), y1 = Math.min(N - 1, Math.floor((b.y + R) / CELL));
@@ -357,6 +472,9 @@ function take(b, i, t){
   if (t === "shield"){ b.shield = 8; snd(520, .25); }
   if (t === "freeze"){ f.freeze = 3; snd(300, .3, "square"); }
   if (t === "bomb"){ paint(b, i, 115); r = 160; snd(120, .35, "sawtooth"); }
+  if (t === "bomb") shake(10);
+  if (t === "mega"){ paint(b, i, 210); r = 280; snd(80, .7, "sawtooth", .14); shake(20); showBanner("MEGA BOMB!", cfg.n[i] + " grabbed it!", "#ff9a3d", 1.2, 70); }
+  burst(b.x, b.y, PU[t][1], t === "mega" ? 70 : t === "bomb" ? 34 : 16);
   fx.push({ x: b.x, y: b.y, t: performance.now(), c: PU[t][1], r });
   if (i === 0 && navigator.vibrate) navigator.vibrate(40);
 }
@@ -391,6 +509,7 @@ function clash(){
 
 function angleGap(a,b){ return Math.atan2(Math.sin(a-b),Math.cos(a-b)); }
 function damageFighter(target, amount, attacker, x, y){
+  if (ending) return false;
   if (invuln[target] > 0) {
     fx.push({x,y,t:performance.now(),c:"#6deaff",r:35});
     snd(740,.07,"triangle",.05);
@@ -409,11 +528,12 @@ function damageFighter(target, amount, attacker, x, y){
   $("ld").style.setProperty("--lc",cfg.col[attacker]);
   snd(guardTimer[target] > 0 ? 520 : 170,.16,guardTimer[target] > 0 ? "triangle" : "sawtooth",.1);
   if (navigator.vibrate) navigator.vibrate(guardTimer[target] > 0 ? 18 : 55);
+  burst(x, y, guardTimer[target] > 0 ? "#63dfff" : "#ffb34d", 10);
   if (health[target] <= 0) finish();
   return true;
 }
 function useAction(i, type){
-  if (over || battleMode !== "survival") return;
+  if (over || ending || intro > 0 || battleMode !== "survival") return;
   const b = B[i], foe = B[1-i], dx=foe.x-b.x, dy=foe.y-b.y, dist=Math.hypot(dx,dy), ang=Math.atan2(b.vy,b.vx);
   const targetAng=Math.atan2(dy,dx);
   if (type === "punch" && punchCD[i] <= 0){
@@ -497,6 +617,7 @@ function step(k, dt){
   orbT -= dt;
   if (battleMode !== "survival" && orbT <= 0 && orbs.length < 2){ const s = spots[Math.random() * spots.length | 0]; orbs.push({ x: s[0], y: s[1], t: PK[Math.random() * PK.length | 0] }); orbT = cfg.orbEvery; }
   left -= dt;
+  if (!rush && battleMode !== "survival" && left <= 10 && left > 0) startRush();
   if (battleMode === "survival") {
     $("tm").textContent = Math.max(0, Math.ceil(left));
     $("sf").style.width = health[0] + "%";
@@ -507,7 +628,7 @@ function step(k, dt){
     $("ld").style.setProperty("--lc","#ffcf70");
   } else count();
   $("tm").classList.toggle("low", left <= 10);
-  if (left <= 0){ finish(); snd(660, .5); }
+  if (left <= 0 && !ending){ finish(); snd(660, .5); }
 }
 function count(){
   if (battleMode === "survival") return;
@@ -526,7 +647,6 @@ function hud(p){
   const d = Math.abs(2 * p - 100), L = p > 50 ? 0 : 1, n = cfg.n, gap = Math.round(d), close = d < 4;
   let m;
   if (left <= 10) m = d >= 25 ? "🏆 Victory is near for " + n[L] + "!" : "⏳ Final seconds — make your move!";
-  else if (d >= 30) m = "🚀 " + n[L] + " is dominating!";
   else if (d >= 15 && left <= cfg.time * .4) m = "🏆 Victory is near for " + n[L] + "!";
   else if (close) m = "🔥 Neck-and-neck battle!";
   else m = "⚔️ " + n[L] + " is taking the lead!";
@@ -543,6 +663,15 @@ function party(){
     s.style.cssText = "left:" + Math.random() * 100 + "%;background:" + cl[i % 5] + ";animation-delay:" + Math.random() * .9 + "s;animation-duration:" + (2 + Math.random() * 2) + "s"; o.appendChild(s); }
 }
 function finish(){
+  if (over || ending) return;
+  ending = true; endT = 0; endW = leaderIdx();
+  const ko = battleMode === "survival" && (health[0] <= 0 || health[1] <= 0);
+  showBanner(ko ? "K.O.!" : "TIME'S UP!", "", "#ffe48a", 1.6, ko ? 130 : 84);
+  shake(ko ? 16 : 8);
+  if (endW >= 0) burst(B[endW].x, B[endW].y, cfg.col[endW], 40);
+  snd(ko ? 140 : 330, .5, "sawtooth", .12);
+}
+function showResult(){
   if (over) return;
   over = true;
   let w, result;
@@ -565,6 +694,10 @@ function finish(){
 function path(){ g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }
 function draw(t){
   tick();
+  g.save();
+  if (shakeA > .3){ g.translate((Math.random() - .5) * shakeA, (Math.random() - .5) * shakeA); shakeA *= .9; } else shakeA = 0;
+  if (ending){ const q = Math.min(1, endT / 1.2), z = 1 + .22 * (1 - Math.pow(1 - q, 3)), f = endW >= 0 ? B[endW] : { x: S / 2, y: S / 2 };
+    g.translate(f.x, f.y); g.scale(z, z); g.translate(-f.x, -f.y); }
   g.fillStyle = "#07070b"; g.fillRect(0, 0, S, S);
   g.save(); path(); g.clip();           // everything inside the arena is clipped: nothing can stick out
   g.fillStyle = "#000"; g.fillRect(0, 0, S, S);
@@ -583,18 +716,31 @@ function draw(t){
     const a = 1 - (t - fl[y][x]) / 350;
     if (a > 0){ g.fillStyle = "rgba(255,255,255," + a * .75 + ")"; g.fillRect(x * CELL + .8, y * CELL + .8, CELL - 1.6, CELL - 1.6); }
   }
+  if (battleMode !== "survival"){
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+      if (!act[y][x]) continue;
+      const ga = 1 - (t - fl[y][x]) / 800;
+      if (ga > 0 && ga < 1){ const c = cfg.col[grid[y][x]]; g.shadowColor = c; g.shadowBlur = 20 * ga; g.fillStyle = c; g.globalAlpha = .55 * ga; g.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2); }
+    }
+    g.shadowBlur = 0; g.globalAlpha = 1;
+  }
   g.restore();
   path(); g.strokeStyle = "#e8f6ff"; g.lineWidth = 4; g.lineJoin = "round"; g.shadowColor = "#4cc9ff"; g.shadowBlur = 16; g.stroke(); g.shadowBlur = 0;
   orbs.forEach(o => {
-    const s = 1 + Math.sin(t / 150) * .15, p = PU[o.t];
+    const s = (1 + Math.sin(t / 150) * .15) * (o.t === "mega" ? 1.7 : 1), p = PU[o.t];
     g.save(); g.translate(o.x, o.y); g.scale(s, s);
     g.fillStyle = "#fff"; g.shadowColor = p[1]; g.shadowBlur = 22;
     g.beginPath(); g.arc(0, 0, 16, 0, 6.283); g.fill(); g.shadowBlur = 0;
     g.font = "20px " + EMO; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(p[0], 0, 1);
+    if (o.t === "mega"){ g.font = "900 9px system-ui"; g.fillStyle = "#fff"; g.shadowColor = "#000"; g.shadowBlur = 4; g.fillText("MEGA BOMB", 0, -25); }
     g.restore();
   });
   fx = fx.filter(e => t - e.t < 600);
   fx.forEach(e => { const q = (t - e.t) / 600; g.save(); g.strokeStyle = e.c; g.globalAlpha = 1 - q; g.lineWidth = 4; g.beginPath(); g.arc(e.x, e.y, 20 + q * e.r, 0, 6.283); g.stroke(); g.restore(); });
+  parts = parts.filter(p => t - p.t < p.life);
+  parts.forEach(p => { const age = Math.max(0, (t - p.t) / 1000); g.globalAlpha = Math.max(0, Math.min(1, 1 - age * 1000 / p.life)); g.fillStyle = p.c;
+    g.beginPath(); g.arc(p.x + p.vx * age, p.y + p.vy * age + 260 * age * age, p.s, 0, 6.283); g.fill(); });
+  g.globalAlpha = 1;
   projectiles.forEach(p=>{
     g.save(); g.shadowColor=p.color; g.shadowBlur=26; g.fillStyle=p.color;
     g.beginPath(); g.arc(p.x,p.y,13+Math.sin(t/45)*2,0,6.283); g.fill();
@@ -638,6 +784,29 @@ function draw(t){
     if (b.shield > 0){ g.strokeStyle = "#5ec8ff"; g.lineWidth = 4; g.globalAlpha = .6 + Math.sin(t / 120) * .3; g.beginPath(); g.arc(b.x, b.y, 52, 0, 6.283); g.stroke(); g.globalAlpha = 1; }
     if (b.freeze > 0){ g.fillStyle = "rgba(160,225,255,.6)"; g.beginPath(); g.arc(b.x, b.y, 42, 0, 6.283); g.fill(); g.font = "28px " + EMO; g.fillText("❄️", b.x + 30, b.y - 30); }
   });
+  g.restore();
+  if (rush){ const gr = g.createRadialGradient(S / 2, S / 2, S * .35, S / 2, S / 2, S * .75);
+    gr.addColorStop(0, "rgba(255,40,80,0)"); gr.addColorStop(1, "rgba(255,40,80," + (.18 + .12 * Math.sin(t / 180)) + ")"); g.fillStyle = gr; g.fillRect(0, 0, S, S); }
+  if (bn){ const age = Math.max(0, (t - bn.t) / 1000);
+    if (age > bn.d) bn = null;
+    else { const q = age / bn.d, pop = 1 + .5 * Math.max(0, 1 - age * 5), al = q > .75 ? (1 - q) / .25 : 1;
+      g.save(); g.globalAlpha = Math.max(0, al); g.textAlign = "center"; g.textBaseline = "middle"; g.translate(S / 2, S * .42); g.scale(pop, pop);
+      g.font = "900 " + bn.big + "px system-ui"; g.lineWidth = 10; g.lineJoin = "round"; g.strokeStyle = "rgba(0,0,0,.85)"; g.shadowColor = bn.c; g.shadowBlur = 30;
+      g.strokeText(bn.text, 0, 0, 570); g.fillStyle = bn.c; g.fillText(bn.text, 0, 0, 570);
+      if (bn.sub){ g.shadowBlur = 0; g.font = "800 24px system-ui"; g.lineWidth = 6; g.strokeText(bn.sub, 0, bn.big * .62, 570); g.fillStyle = "#fff"; g.fillText(bn.sub, 0, bn.big * .62, 570); }
+      g.restore(); } }
+  if (intro > 0 && !over){
+    g.fillStyle = "rgba(4,8,18,.5)"; g.fillRect(0, 0, S, S);
+    const n = Math.ceil(intro), q = 1 - (intro - (n - 1)), sc = 1.6 - .6 * Math.min(1, q * 3);
+    g.save(); g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "900 34px system-ui"; g.fillStyle = "#cfe6ff"; g.fillText("GET READY!", S / 2, S * .2);
+    g.translate(S / 2, S / 2); g.scale(sc, sc); g.globalAlpha = 1 - q * .5;
+    g.font = "900 200px system-ui"; g.lineWidth = 12; g.lineJoin = "round"; g.strokeStyle = "rgba(0,0,0,.8)"; g.shadowColor = ["#ff3d6e", "#ff9a3d", "#ffd24d"][n - 1] || "#fff"; g.shadowBlur = 40;
+    g.strokeText(n, 0, 0); g.fillStyle = g.shadowColor; g.fillText(n, 0, 0);
+    g.restore();
+    g.save(); g.textAlign = "center"; g.textBaseline = "middle"; g.font = "800 22px system-ui"; g.fillStyle = "#fff";
+    g.fillText(cfg.n[0] + "  VS  " + cfg.n[1], S / 2, S * .8, 560); g.restore();
+  }
   if (paused && !over) {
     g.fillStyle = "rgba(4,8,16,.58)"; g.fillRect(0, 0, S, S);
     g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
@@ -647,7 +816,17 @@ function draw(t){
 }
 function loop(t){
   const dt = Math.min((t - last) / 1000, .05); last = t;
-  if (!over && !paused) step(dt * 60, dt);
+  if (!over && !paused){
+    if (intro > 0){
+      const n = Math.ceil(intro);
+      if (n !== introN){ introN = n; snd(520, .15, "square", .08); }
+      intro -= dt;
+      if (intro <= 0){ intro = 0; snd(880, .4, "square", .1); showBanner("FIGHT!", "", "#ff4d4d", 1, 130); shake(6); }
+    } else if (ending){
+      endT += dt; step(dt * 60 * .3, dt * .3);      // slow motion
+      if (endT >= 1.6) showResult();
+    } else step(dt * 60, dt);
+  }
   draw(t);
   if (!over) raf = requestAnimationFrame(loop);
 }
